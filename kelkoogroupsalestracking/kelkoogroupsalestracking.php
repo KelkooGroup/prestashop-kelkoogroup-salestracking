@@ -288,8 +288,8 @@ class KelkoogroupSalesTracking extends Module
      * orders (one per carrier/warehouse, sharing the same reference) but
      * shows a single confirmation page, whose hook only gets the first one:
      * $orders is that order plus Order::getBrother(), and the sale covers
-     * all of them (same total as the public manual install's
-     * getOrdersTotalPaid()). orderId stays the first order's id.
+     * all of them (same total as Order::getOrdersTotalPaid()). orderId stays
+     * the first order's id.
      *
      * Keys are the KST field names, shared by the conversion tag's _kkstrack
      * and the server2server call. Amounts are tax included, like orderValue.

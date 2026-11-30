@@ -2,13 +2,6 @@
 
 Official Kelkoo Group Sales Tracking (KST) module for PrestaShop 1.7, 8 and 9.
 
-Replaces the manual installation procedure (editing `head.tpl`,
-`OrderConfirmationController.php` and `order-confirmation-table.tpl` directly
-in the merchant's theme) described at
-https://docs.kelkoogroup.com/for-advertisers/kelkoo-sales-tracking/installation-methods/installation-guides-for-ecommerce-platforms/prestashop
-with an installable module, modeled on the
-[WooCommerce KST plugin](https://github.com/KelkooGroup/woocommerce-kelkoogroup-salestracking).
-
 ## Installation
 
 Upload the module zip in **Modules > Module Manager > Upload a module**.

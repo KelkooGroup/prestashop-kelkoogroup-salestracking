@@ -4,9 +4,6 @@ Install Kelkoo Sales Tracking on PrestaShop 1.7, 8 or 9 with the official
 **Kelkoo Group Sales Tracking** module: no theme or core file to edit, and
 it survives theme changes and PrestaShop upgrades.
 
-If you can't install modules on your shop, follow the
-[manual installation](#manual-installation-prestashop-8-and-newer) instead.
-
 ## Before you start
 
 ### Get your merchantId
@@ -23,7 +20,7 @@ for what to look for.
 
 ## Install the module
 
-1. Download the module: DOWNLOAD_URL
+1. Download the latest module release: https://github.com/KelkooGroup/prestashop-kelkoogroup-salestracking/releases/
 2. In your PrestaShop back office, go to **Modules > Module Manager** and
    click **Upload a module**.
 3. Drop the downloaded zip file. PrestaShop installs the module; it then
@@ -93,140 +90,3 @@ Place a test order, then check [Test your Kelkoo Sales Tracking setup](https://d
 
 In **Modules > Module Manager**, uninstall **Kelkoo Group Sales Tracking**.
 It removes its settings and stops sending sales.
-
----
-
-## Manual installation (PrestaShop 8 and newer)
-
-Only if you can't install the module above. You need to edit part of your
-code; these changes are lost when you change theme, and may be overwritten
-by a PrestaShop upgrade.
-
-### Backup your files
-
-Before doing any changes, back up the files you're going to modify.
-
-### Check the Recompile option
-
-Go to **Advanced Parameters > Performance** and make sure that
-**Recompile templates if the files have been updated** is selected for
-**Template compilation**.
-
-### Install the lead tag
-
-1. Open `themes/YOUR_THEME/templates/_partials/head.tpl` (YOUR_THEME being
-   the name of your theme, the default one being `classic`).
-2. Add:
-
-   ```html
-   <script async="true" type="text/javascript" src="https://s.kk-resources.com/leadtag.js"></script>
-   ```
-
-3. Clear your cache in **Advanced Parameters > Performance > Clear cache**.
-
-### Install the conversion tag
-
-1. Open `controllers/front/OrderConfirmationController.php`.
-2. Replace the following code block:
-
-   ```php
-   $this->context->smarty->assign([
-       'HOOK_ORDER_CONFIRMATION' => $this->displayOrderConfirmation($this->order),
-       'HOOK_PAYMENT_RETURN' => $this->displayPaymentReturn($this->order),
-       'order' => (new OrderPresenter())->present($this->order),
-       'order_customer' => $this->objectPresenter->present($this->customer),
-       'registered_customer_exists' => Customer::customerExists($this->customer->email, false, true),
-   ]);
-   ```
-
-   With:
-
-   ```php
-   /* Kelkoo Sales Tracking */
-   // Every order of the cart: PrestaShop splits a cart into several orders
-   // (e.g. one per carrier), and this page only shows the first one.
-   $kelkooOrders = array_merge([$this->order], $this->order->getBrother()->getResults());
-   $productsKelkoo = [];
-   foreach ($kelkooOrders as $kelkooOrder) {
-       foreach ($kelkooOrder->getProducts() as $product) {
-           $productsKelkoo[] = [
-               'productname' => $product['product_name'],
-               'productid' => $product['product_reference'],
-               'quantity' => (int) $product['product_quantity'],
-               'price' => (float) $product['unit_price_tax_incl'],
-           ];
-       }
-   }
-   $this->context->smarty->assign([
-       'HOOK_ORDER_CONFIRMATION' => $this->displayOrderConfirmation($this->order),
-       'HOOK_PAYMENT_RETURN' => $this->displayPaymentReturn($this->order),
-       // JSON_HEX_*: product names can't break out of the <script> tag.
-       'products_json' => json_encode($productsKelkoo, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
-       'sales' => $this->order->getOrdersTotalPaid(),
-       'orderid' => $this->order->id,
-       'order' => (new OrderPresenter())->present($this->order),
-       'order_customer' => $this->objectPresenter->present($this->customer),
-       'registered_customer_exists' => Customer::customerExists($this->customer->email, false, true),
-   ]);
-   /* end Kelkoo Sales Tracking */
-   ```
-
-3. Open
-   `themes/YOUR_THEME/templates/checkout/_partials/order-confirmation-table.tpl`
-   and add at the bottom of the file (replace `MERCHANTID_VALUE` with your
-   merchantId):
-
-   ```html
-   <script type="text/javascript">
-     window._kkstrack = {
-       merchantInfo: [{ merchantId: "MERCHANTID_VALUE" }],
-       orderValue: '{$sales}',
-       orderId: '{$orderid}',
-       basket: {$products_json nofilter},
-       // All the fields below are OPTIONAL. We strongly recommend filling in as many as
-       // you can (see "Optional fields" below) - simply remove any line you cannot fill.
-       // coupon: 'COUPON_CODE',
-       // returningUser: 'RETURNING_USER',
-       // currency: 'CURRENCY',
-       // vatAmount: 'VAT_AMOUNT',
-       // shippingCost: 'SHIPPING_COST',
-       // affiliation: 'AFFILIATION',
-       // discountAmount: 'DISCOUNT_AMOUNT',
-       // paymentStatus: 'PAYMENT_STATUS',
-       // customerLifetimeValue: 'CUSTOMER_LIFETIME_VALUE'
-     };
-     (function() {
-       var s = document.createElement('script');
-       s.type = 'text/javascript';
-       s.async = true;
-       s.src = 'https://s.kk-resources.com/ks.js';
-       var x = document.getElementsByTagName('script')[0];
-       x.parentNode.insertBefore(s, x);
-     })();
-   </script>
-   ```
-
-   We recommend assigning `_kkstrack` on `window` explicitly
-   (`window._kkstrack = {...}`, as above) rather than as a bare global, to
-   avoid conflicts if this script runs inside another scope. See
-   [Add Basket Information to Kelkoo Sales Tracking](https://docs.kelkoogroup.com/for-advertisers/kelkoo-sales-tracking/reference-configuration/add-basket-information-to-kelkoo-sales-tracking) for the full basket
-   format and canonical field names.
-
-4. If you have a
-   `themes/YOUR_THEME/templates/checkout/_partials/order-confirmation-table-simple.tpl`
-   file (express checkout), add the same code to it.
-
-### Optional fields
-
-None of the fields commented out in the code sample above are required for
-Kelkoo Sales Tracking to work: a sale is still tracked without them. We
-strongly encourage you to fill in as many as you can, since they directly
-improve how we optimise your campaigns. For why each field matters, see
-[Why these optional fields matter](https://docs.kelkoogroup.com/for-advertisers/kelkoo-sales-tracking/reference-configuration/how-kelkoo-sales-tracking-automatically-reads-your-google-analytics-data-layer#Why-these-optional-fields-matter). The module fills most of them for you.
-
-### Consent, several campaigns or websites, testing
-
-Same as with the module: see
-[Configure your Consent Management Platform (CMP)](#configure-your-consent-management-platform-cmp),
-[Running several campaigns...](#running-several-campaigns-in-several-countries-or-on-several-websites)
-and [Test your integration](#test-your-integration) above.
